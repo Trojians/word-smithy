@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Word Smithy — forge compound words</title>
+<link rel="stylesheet" href="src/style.css">
+</head>
+<body>
+<div class="page">
+  <header class="topbar">
+    <div class="brand">
+      <h1>⚒ The Word Smithy</h1>
+      <p class="tagline">Two fragments. One real word. Forge it.</p>
+    </div>
+    <div class="stats">
+      <div class="stat"><span class="stat-label">Time</span><span class="stat-value" id="clock">3:00</span></div>
+      <div class="stat"><span class="stat-label">Score</span><span class="stat-value" id="score">0</span></div>
+      <div class="stat"><span class="stat-label">Best</span><span class="stat-value" id="best">0</span></div>
+      <div class="stat"><span class="stat-label" id="streak">Streak 0</span><span class="stat-value small" id="lex-count">0 forged</span></div>
+    </div>
+    <div class="top-actions">
+      <button id="pause-btn" type="button">Pause</button>
+      <button id="mute-btn" type="button">Sound on</button>
+    </div>
+  </header>
+
+  <main class="board">
+    <section class="panel jobs" aria-label="Commissions">
+      <h2>📜 Commissions</h2>
+      <p class="panel-note">Finish a job, take the bonus.</p>
+      <ul id="commissions"></ul>
+      <div class="howto-mini">
+        <h3>How to play</h3>
+        <ol>
+          <li><b>Click two fragments</b> (or press 1–8) to forge them.</li>
+          <li>If they make a <b>real compound word</b> — SUN + LIGHT = SUNLIGHT — it lands on the anvil and scores.</li>
+          <li>A fragment from your <b>last word is still hot</b>: forge with it again for <b>double points</b>.</li>
+          <li>Finish commissions for <b>+75</b>. Long words (10+ letters) pay +20.</li>
+          <li>One shift lasts <b>3 minutes</b>. <span id="word-count">…</span> words hide in the book.</li>
+        </ol>
+        <p class="keys">Keys: 1–8 pick · H hint · R re-roll · P pause · M sound</p>
+      </div>
+    </section>
+
+    <section class="panel anvil-panel" aria-label="Anvil">
+      <h2>🔥 The Anvil</h2>
+      <div class="anvil">
+        <div class="anvil-word" id="anvil-word">—</div>
+        <div class="anvil-parts" id="anvil-parts">Two fragments, one real word</div>
+        <div class="anvil-points" id="anvil-points">Forge your first word</div>
+      </div>
+      <p class="feedback info" id="feedback">Pick two fragments and forge them into a real word.</p>
+      <div class="rack" id="rack" role="group" aria-label="Fragment rack"></div>
+      <div class="controls">
+        <button id="hint-btn" type="button">Hint (3 left)</button>
+        <button id="reroll-btn" type="button">Re-roll rack (−10)</button>
+        <button id="howto-btn" type="button">How to play</button>
+      </div>
+      <p class="tip">No forge in your rack? Re-roll is <b>free</b> then. A miss only breaks your streak — never your score.</p>
+    </section>
+
+    <section class="panel lexicon-panel" aria-label="Lexicon">
+      <h2>📖 Lexicon</h2>
+      <p class="panel-note">Words you forged this shift.</p>
+      <ul id="lexicon"></ul>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <span>An original word game — every word is a real English compound, forged from its own two fragments.</span>
+    <span id="shot-note"></span>
+  </footer>
+</div>
+
+<div class="overlay" id="start-overlay">
+  <div class="overlay-card">
+    <h2>⚒ The Word Smithy</h2>
+    <p class="overlay-tag">Two fragments. One real word. Forge it.</p>
+    <p class="twist"><b>The twist:</b> you never guess letters — you <b>forge</b> them. Every fragment is a real word on its own (SUN, LIGHT, FIRE, BOOK…). Two fragments join only when they make a real compound word. And metal stays hot: a fragment from the word you just forged doubles your next word.</p>
+    <ol class="rules">
+      <li><b>Click two fragments</b> in the rack (or press keys 1–8) to strike them together.</li>
+      <li><b>Real compound word?</b> It lands on the anvil: 10 points a letter, +20 for 10+ letters.</li>
+      <li><b>Still-hot metal:</b> forge with a fragment from your last word and the points <b>double</b>.</li>
+      <li><b>Commissions</b> pay +75 each — a themed word, a long word, a 3-forge streak, and more.</li>
+      <li>Wrong pair? Just sparks — no points lost, only your streak. <b>Hint</b> shows a real pair (3 per shift); <b>re-roll</b> swaps 3 fragments (−10, free when no forge exists).</li>
+    </ol>
+    <p class="shift-line">One shift lasts <b>3 minutes</b>. Score 1500+ to be named <b>Master Smith</b>.</p>
+    <p class="keys">Keys: 1–8 pick fragments · H hint · R re-roll · P pause · M sound</p>
+    <button id="start-btn" type="button" class="big-btn">Start the shift ⚒</button>
+  </div>
+</div>
+
+<div class="overlay hidden" id="pause-overlay">
+  <div class="overlay-card">
+    <h2>Paused</h2>
+    <p>The forge waits. The clock does not run while you rest.</p>
+    <button id="resume-btn" type="button" class="big-btn">Back to the forge</button>
+  </div>
+</div>
+
+<div class="overlay hidden" id="over-overlay">
+  <div class="overlay-card">
+    <h2>Shift over!</h2>
+    <p class="final-rank"><span id="final-rank">Apprentice</span></p>
+    <p id="final-rank-blurb"></p>
+    <p class="final-score-line">Score: <b id="final-score">0</b></p>
+    <dl class="final-stats">
+      <div><dt>Words forged</dt><dd id="final-words">0</dd></div>
+      <div><dt>Best word</dt><dd id="final-best">—</dd></div>
+      <div><dt>Best streak</dt><dd id="final-streak">0</dd></div>
+    </dl>
+    <ul id="over-lexicon" class="over-lexicon"></ul>
+    <button id="again-btn" type="button" class="big-btn">Forge another shift</button>
+  </div>
+</div>
+
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+[
+  { "name": "1-howto.jpg", "query": "?shot=howto&seed=7" },
+  { "name": "2-forge.jpg", "query": "?shot=forge&seed=7" },
+  { "name": "3-chain.jpg", "query": "?shot=chain&seed=7" },
+  { "name": "4-finale.jpg", "query": "?shot=finale&seed=7" }
+]
