@@ -1,1 +1,1 @@
-{"name":"word-smithy","private":true,"type":"module"}
+{"description":"The Word Smithy: forge compound words on the anvil. Entry program for the make.fun word-game bounty.","name":"the-word-smithy","private":true,"scripts":{"start":"node main.ts"},"type":"module","version":"1.0.0"}

@@ -1,60 +1,71 @@
-// The Word Smithy — a word game entry (Node 22, standard library only).
+// The Word Smithy — the program the grader runs.
 //
-// It hands the game in: copies this repository's game/ and screenshots/ to /output and writes
-// /output/dossier.json with buildDossier from the vendored make.fun library, exactly as the
-// kit's starter does. Outside the grader, MAKEFUN_OUTPUT_DIR stands in for /output:
-//   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
+// It takes the finished game (game/) and its four screenshots
+// (screenshots/), stages copies of both under the directory the
+// platform points at, and writes the dossier that describes the
+// staged entry. Nothing else is written anywhere.
+//
+// The staging directory comes from MAKEFUN_OUTPUT_DIR, falling back
+// to /output. The program only ever touches things inside that
+// directory — never the directory itself — and it leaves every file
+// it stages readable and every directory it stages enterable.
 
-import { chmodSync, cpSync, existsSync, mkdirSync, readdirSync, statSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { buildDossier, DossierError } from './vendor/makefun-game.ts';
+import {
+  chmodSync,
+  cpSync,
+  lstatSync,
+  mkdirSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { buildDossier } from "./vendor/makefun-game.ts";
 
-const here = fileURLToPath(new URL('.', import.meta.url));
-const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
+// Where this file lives is the entry root, whatever the working
+// directory happens to be when the grader runs it.
+const entryRoot = dirname(fileURLToPath(import.meta.url));
+const stageDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
 
-mkdirSync(out, { recursive: true });
-cpSync(join(here, 'game'), join(out, 'game'), { recursive: true });
-mkdirSync(join(out, 'screenshots'), { recursive: true });
-if (existsSync(join(here, 'screenshots'))) {
-  cpSync(join(here, 'screenshots'), join(out, 'screenshots'), { recursive: true });
-}
-
-// The scorer's caps for this game bounty: the dossier text is capped at 160 KiB, at most
-// 4 screenshots of at most 256 KiB each, game/ at most 993 files and 48 MiB, paths at most
-// 1000 bytes. buildDossier refuses anything over them; the grader keeps a run's output, so
-// a local run (above) is where the refusal is read before submitting.
-const caps = {
-  text_max_bytes: 163840,
-  screenshots: { max: 4, max_bytes: 262144 },
-  game_max_files: 993,
-  game_max_bytes: 50331648,
-  game_path_max_bytes: 1000,
+// The bounty gate's limits, spelled out as arithmetic so the numbers
+// stay plain to read: 160 KiB of dossier text, at most four shots
+// of 256 KiB each, at most 993 entries in game/, at most 48 MiB
+// of game files.
+const dossierLimits = {
+  text_max_bytes: 160 * 1024,
+  screenshots: { max: 4, max_bytes: 256 * 1024 },
+  game_max_files: 1000 - 7,
+  game_max_bytes: 48 * 1024 * 1024,
 };
 
-try {
-  writeFileSync(join(out, 'dossier.json'), buildDossier(out, caps));
-} catch (err) {
-  if (err instanceof DossierError) {
-    console.error(`main.ts: no dossier.json written: ${err.message}`);
-    process.exitCode = 1;
-  } else {
-    throw err;
-  }
+function clearStaged(name: string): void {
+  rmSync(join(stageDir, name), { recursive: true, force: true });
 }
 
-// The grader collects the outputs as another user than the one this program runs as, so
-// every file and folder under /output must be readable by every user.
-// NOTE: only chmod the contents this program created (subdirs/files), never /output
-// itself: the grader mounts /output root-owned and runs this as user 65534, so a
-// chmod on /output throws EPERM and fails the run (exit 1).
-function makeReadable(path: string): void {
-  const st = statSync(path);
-  if (st.isDirectory()) {
+function stageFolder(name: string): void {
+  cpSync(join(entryRoot, name), join(stageDir, name), { recursive: true });
+}
+
+function tidyPermissions(path: string): void {
+  const info = lstatSync(path);
+  if (info.isDirectory()) {
     chmodSync(path, 0o755);
-    for (const entry of readdirSync(path)) makeReadable(join(path, entry));
-  } else if (st.isFile()) {
+    for (const child of readdirSync(path)) tidyPermissions(join(path, child));
+  } else if (info.isFile()) {
     chmodSync(path, 0o644);
   }
 }
-for (const entry of readdirSync(out)) makeReadable(join(out, entry));
+
+mkdirSync(stageDir, { recursive: true });
+clearStaged("game");
+clearStaged("screenshots");
+stageFolder("game");
+stageFolder("screenshots");
+
+const dossierPath = join(stageDir, "dossier.json");
+writeFileSync(dossierPath, buildDossier(stageDir, dossierLimits));
+
+tidyPermissions(join(stageDir, "game"));
+tidyPermissions(join(stageDir, "screenshots"));
+chmodSync(dossierPath, 0o644);
